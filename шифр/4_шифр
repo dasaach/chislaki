@@ -17,35 +17,73 @@ SBOX = [
     [8, 2, 15, 11, 5, 9, 5, 5],
     [12, 12, 14, 2, 3, 11, 9, 3]
 ]
+
+UPPER = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+
+
 def char_code(ch):
-    upper = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
-    lower = upper.lower()
+    lower = UPPER.lower()
     if ch == " ":
         return 32
-    if ch in upper:
-        return 192 + upper.index(ch)
+    if ch in UPPER:
+        return 192 + UPPER.index(ch)
     if ch in lower:
         return 224 + lower.index(ch)
     raise ValueError(f"Символ {ch!r} отсутствует в таблице приложения Б")
 
+
+def code_char(code):
+    """Обратное преобразование: код -> символ."""
+    if code == 32:
+        return " "
+    if 192 <= code < 192 + len(UPPER):
+        return UPPER[code - 192]
+    if 224 <= code < 224 + len(UPPER):
+        return UPPER.lower()[code - 224]
+    raise ValueError(f"Код {code} отсутствует в таблице приложения Б")
+
+
 def to_bytes(text):
     return bytes(char_code(ch) for ch in text)
+
+
+def from_bytes(data):
+    return "".join(code_char(b) for b in data)
+
 
 def binary(value):
     return format(value, "032b")
 
+
 def substitute(value):
     result = 0
-
     for i in range(8):
         shift = 28 - 4 * i
         nibble = (value >> shift) & 0xF
         result |= SBOX[nibble][i] << shift
-
     return result
+
 
 def rotate_left_11(value):
     return ((value << 11) | (value >> 21)) & MASK
+
+
+def f(half, key, show=False):
+    """Функция цикла: сложение с подключом, подстановка, сдвиг на 11."""
+    summed = (half + key) & MASK
+    substituted = substitute(summed)
+    transformed = rotate_left_11(substituted)
+
+    if show:
+        print("  Сумма по модулю 2^32:")
+        print(" ", binary(summed))
+        print("  После подстановки:")
+        print(" ", binary(substituted))
+        print("  После циклического сдвига на 11:")
+        print(" ", binary(transformed))
+
+    return transformed
+
 
 def main():
     text = input("Введите исходные данные (минимум 12 символов): ").upper()
@@ -55,7 +93,6 @@ def main():
         return
 
     block = text[:8]
-
     key_part = text[8:12]
 
     data = to_bytes(block)
@@ -65,34 +102,51 @@ def main():
     R0 = int.from_bytes(data[4:], "big")
     X0 = int.from_bytes(key_data, "big")
 
+    # ---------- Зашифрование ----------
+    print("=== ЗАШИФРОВАНИЕ ===")
     print("\nПервый блок:", block)
     print("Первый подключ:", key_part)
     print("L0:", binary(L0))
     print("R0:", binary(R0))
     print("X0:", binary(X0))
 
+    print("\nR0 + X0:")
+    transformed = f(R0, X0, show=True)
 
-    summed = (R0 + X0) & MASK
-    print("\nR0 + X0 mod 2^32:")
-    print(binary(summed))
-
-
-    substituted = substitute(summed)
-    print("\nПосле подстановки:")
-    print(binary(substituted))
-
- 
-    transformed = rotate_left_11(substituted)
-    print("\nПосле циклического сдвига:")
-    print(binary(transformed))
-
- 
     R1 = L0 ^ transformed
     L1 = R0
 
     print("\nРезультат первого цикла:")
     print("L1:", binary(L1))
     print("R1:", binary(R1))
+
+    # ---------- Расшифрование ----------
+    print("\n=== РАСШИФРОВАНИЕ ===")
+    print("\nИсходные данные: L1 и R1, подключ X0")
+    print("L1:", binary(L1))
+    print("R1:", binary(R1))
+    print("X0:", binary(X0))
+
+    print("\nL1 + X0:")
+    transformed_back = f(L1, X0, show=True)
+
+    R0_dec = L1
+    L0_dec = R1 ^ transformed_back
+
+    print("\nВосстановленные половины блока:")
+    print("L0:", binary(L0_dec))
+    print("R0:", binary(R0_dec))
+
+    restored_bytes = L0_dec.to_bytes(4, "big") + R0_dec.to_bytes(4, "big")
+    restored_text = from_bytes(restored_bytes)
+
+    print("\nРасшифрованный блок:", restored_text)
+    print("Исходный блок:      ", block)
+
+    if restored_text == block:
+        print("Блок восстановлен верно.")
+    else:
+        print("Ошибка: блок не совпадает с исходным.")
 
 
 if __name__ == "__main__":
