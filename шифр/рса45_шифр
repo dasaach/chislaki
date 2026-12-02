@@ -30,7 +30,6 @@ def power_mod_verbose(a, power, mod):
 
         print(f"  {k:<3}{ak_text:<30}{i:<6}{s:<4}{p_text}")
 
-        # подготовка a_k для следующей строки
         raw = ak * ak
         new_ak = raw % mod
         ak_text = f"{ak}·{ak} = {raw}"
@@ -49,25 +48,16 @@ def main():
     # Параметры из задания №3
     p, q = 17, 23
     n = p * q
-    phi = (p - 1) * (q - 1)
     d = 25     # секретный ключ (d, n)
     e = 169    # открытый ключ (e, n)
 
     message = "ФОМИЧЕВА"
     h0 = 11    # вектор инициализации
 
-    print("=== Параметры (из задания №3) ===")
-    print(f"p = {p}, q = {q}")
-    print(f"n = p*q = {p}*{q} = {n}")
-    print(f"φ(n) = {phi}")
-    print(f"Открытый ключ: ({e}, {n})")
-    print(f"Секретный ключ: ({d}, {n})")
-    print(f"Проверка: d*e mod φ(n) = {(d * e) % phi}")
-
     # ---------- Задание №4 ----------
-    print("\n=== Задание №4. Функция хеширования ===")
+    print("=== Задание №4. Функция хеширования ===")
     print(f"Хешируемое сообщение: «{message}»")
-    print(f"Вектор инициализации H0 = {h0}")
+    print(f"n = p*q = {p}*{q} = {n}, H0 = {h0}")
     print("Формула: Hi = (H(i-1) + Mi)^2 mod n\n")
 
     print("Буквы в числа (по номерам в алфавите):")
@@ -86,8 +76,8 @@ def main():
         square = total ** 2
         h = square % n
         quotient = square // n
-        print(f"  H{i} = (H{i-1} + M{i})^2 mod n = ({prev} + {m})^2 mod {n} "
-              f"= {square} mod {n} = {h}   [{square} = {quotient}·{n} + {h}]")
+        print(f"  H{i} = ({prev} + {m})^2 mod {n} = {square} mod {n} = {h}"
+              f"   [{square} = {quotient}·{n} + {h}]")
 
     print(f"\nХеш-образ сообщения «{message}», равный {h}")
 
@@ -95,14 +85,14 @@ def main():
     print("\n=== Задание №5. Электронная цифровая подпись (RSA) ===")
     r = h
     print(f"Хеш-образ фамилии r = {r}")
-    print(f"Секретный ключ ({d}, {n}); подпись: s = r^d mod n\n")
 
-    print("Создание подписи:")
+    print("\n--- ЗАШИФРОВАНИЕ (создание подписи) ---")
+    print(f"Секретный ключ ({d}, {n}); s = r^d mod n\n")
     s = power_mod_verbose(r, d, n)
     print(f"Электронная цифровая подпись: s = {r}^{d} mod {n} = {s}")
 
-    print("\n--- Проверка ЭЦП ---")
-    print(f"Открытый ключ ({e}, {n}); находим r' = s^e mod n\n")
+    print("\n--- РАСШИФРОВАНИЕ (проверка подписи) ---")
+    print(f"Открытый ключ ({e}, {n}); r' = s^e mod n\n")
     r_check = power_mod_verbose(s, e, n)
     print(f"r' = {s}^{e} mod {n} = {r_check}")
 
