@@ -1,0 +1,181 @@
+ALPHABET = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+
+
+def letter_to_num(ch):
+    return ALPHABET.index(ch) + 1
+
+
+def num_to_letter(num):
+    return ALPHABET[num - 1]
+
+
+def power_mod_verbose(a, power, mod):
+    """Быстрое возведение в степень по модулю с выводом таблицы шагов."""
+    print(f"  Вычисляем {a}^{power} mod {mod}:")
+    print(f"  {'k':<3}{'a_k':<30}{'i':<6}{'s':<4}p")
+
+    p = 1
+    ak = a % mod
+    ak_text = str(ak)
+    i = power
+    k = 1
+
+    while i > 0:
+        s = i % 2
+        if s == 1:
+            new_p = (p * ak) % mod
+            if p == 1:
+                p_text = str(new_p)
+            else:
+                p_text = f"{p}·{ak} = {p * ak} ≡ {new_p}"
+            p = new_p
+        else:
+            p_text = str(p)
+
+        print(f"  {k:<3}{ak_text:<30}{i:<6}{s:<4}{p_text}")
+
+        raw = ak * ak
+        new_ak = raw % mod
+        ak_text = f"{ak}·{ak} = {raw}"
+        if raw != new_ak:
+            ak_text += f" ≡ {new_ak}"
+        ak = new_ak
+
+        i = (i - s) // 2
+        k += 1
+
+    print(f"  В конце i = 0, поэтому {a}^{power} mod {mod} = {p}\n")
+    return p
+
+
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def extended_gcd(a, b):
+    if b == 0:
+        return a, 1, 0
+    g, x1, y1 = extended_gcd(b, a % b)
+    return g, y1, x1 - (a // b) * y1
+
+
+def main():
+    # ---------- Задание №3. Генерация ключей ----------
+    p, q = 17, 23
+    n = p * q
+    phi = (p - 1) * (q - 1)
+    d = 25
+
+    if d >= phi or gcd(d, phi) != 1:
+        print("Ошибка: d должно быть < φ(n) и взаимно просто с φ(n).")
+        return
+
+    _, x, _ = extended_gcd(d, phi)
+    e = x % phi
+
+    print("=== Задание №3. Генерация ключей ===")
+    print(f"p = {p}, q = {q}")
+    print(f"n = p*q = {p}*{q} = {n}")
+    print(f"φ(n) = (p-1)(q-1) = {phi}")
+    print(f"d = {d}")
+    print(f"e = {e}  (проверка: d*e mod φ(n) = {(d * e) % phi})")
+    print(f"Открытый ключ: ({e}, {n})")
+    print(f"Секретный ключ: ({d}, {n})")
+
+    # ---------- Зашифрование ----------
+    initials = "ФДА"
+    numbers = [letter_to_num(ch) for ch in initials]
+
+    print("\n=== ЗАШИФРОВАНИЕ ===")
+    print(f"Сообщение: {initials}")
+    for ch, m in zip(initials, numbers):
+        print(f"  {ch} -> {m}")
+    print(f"Числовое сообщение: {tuple(numbers)}\n")
+
+    cipher = []
+    for i, m in enumerate(numbers, 1):
+        print(f"C{i}:")
+        c = power_mod_verbose(m, e, n)
+        cipher.append(c)
+        print(f"  C{i} = ({m}^{e}) mod {n} = {c}\n")
+    print(f"Криптограмма: {tuple(cipher)}")
+
+    # ---------- Расшифрование ----------
+    print("\n=== РАСШИФРОВАНИЕ ===")
+    decrypted = []
+    for i, c in enumerate(cipher, 1):
+        print(f"M{i}:")
+        m = power_mod_verbose(c, d, n)
+        decrypted.append(m)
+        print(f"  M{i} = ({c}^{d}) mod {n} = {m}\n")
+
+    result = "".join(num_to_letter(m) for m in decrypted)
+    print(f"Числовое сообщение: {tuple(decrypted)}")
+    print(f"Расшифрованное сообщение: {result}")
+
+    # ---------- Задание №4. Хеширование ----------
+    message = "ФОМИЧЕВА"
+    h0 = 11
+
+    print("\n=== Задание №4. Функция хеширования ===")
+    print(f"Хешируемое сообщение: «{message}»")
+    print(f"Вектор инициализации H0 = {h0}")
+    print("Формула: Hi = (H(i-1) + Mi)^2 mod n\n")
+
+    print("Буквы в числа (по номерам в алфавите):")
+    msg_numbers = []
+    for i, ch in enumerate(message, 1):
+        num = letter_to_num(ch)
+        msg_numbers.append(num)
+        print(f"  M{i}: {ch} -> {num}")
+    print(f"Последовательность: {tuple(msg_numbers)}")
+
+    print("\nВычисление хеш-образа:")
+    h = h0
+    for i, m in enumerate(msg_numbers, 1):
+        prev = h
+        total = prev + m
+        square = total ** 2
+        h = square % n
+        quotient = square // n
+        print(f"  H{i} = ({prev} + {m})^2 mod {n} = {square} mod {n} = {h}"
+              f"   [{square} = {quotient}·{n} + {h}]")
+
+    print(f"\nХеш-образ сообщения «{message}», равный {h}")
+
+    # ---------- Задание №5. ЭЦП ----------
+    print("\n=== Задание №5. Электронная цифровая подпись (RSA) ===")
+    r = h
+    print(f"Хеш-образ фамилии r = {r}")
+    print(f"Секретный ключ ({d}, {n}); подпись: s = r^d mod n\n")
+
+    print("Создание подписи:")
+    s = power_mod_verbose(r, d, n)
+    print(f"Электронная цифровая подпись: s = {r}^{d} mod {n} = {s}")
+
+    print("\n--- Проверка ЭЦП ---")
+    print(f"Открытый ключ ({e}, {n}); находим r' = s^e mod n\n")
+    r_check = power_mod_verbose(s, e, n)
+    print(f"r' = {s}^{e} mod {n} = {r_check}")
+
+    print("\nСравнение:")
+    print(f"  хеш-образ сообщения r = {r}")
+    print(f"  найденное значение r' = {r_check}")
+
+    if r_check == r:
+        print("Хеш-образ совпадает с найденным значением, "
+              "поэтому подпись признаётся подлинной.")
+    else:
+        print("Значения не совпадают, подпись НЕ подлинная.")
+
+    print("\n=== Ответ ===")
+    print(f"1) криптограмма {initials}: {tuple(cipher)}")
+    print(f"2) расшифровано: {result}")
+    print(f"3) хеш-образ = {h}")
+    print(f"4) подпись s = {s}")
+
+
+if __name__ == "__main__":
+    main()
