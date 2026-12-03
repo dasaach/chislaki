@@ -1,1 +1,91 @@
 
+
+import math
+import random
+
+# Исходное число
+p = 37
+k = p - 1
+
+# Разложение числа на простые множители
+def factorize(n):
+    factors = []
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            factors.append(d)
+            while n % d == 0:
+                n //= d
+        d += 1
+    if n > 1:
+        factors.append(n)
+    return factors
+
+mn = factorize(k)
+pi = mn
+s = len(pi)
+
+print("p =", p)
+print("k =", k)
+print("mn =", mn)
+print("pi =", pi)
+print("s =", s)
+
+# Вычисляем степени для проверки
+ki = []
+
+for x in pi:
+    ki.append(k // x)
+
+print("ki =", ki)
+
+# Функция возведения в степень по модулю
+def stepen(a, power, mod):
+    result = 1
+
+    while power > 0:
+        if power % 2 == 1:
+            result = (result * a) % mod
+
+        a = (a * a) % mod
+        power = power // 2
+
+    return result
+
+# Функция Эйлера
+def euler_phi(n):
+    result = n
+    for prime in factorize(n):
+        result -= result // prime
+    return result
+
+kp = euler_phi(k)
+
+print("kp =", kp)
+print("Доля первообразных корней =", round(kp / k, 3))
+
+# Проверка чисел на первообразность
+print("\nПроверка чисел:")
+
+for a in range(2, p):
+    aki = []
+
+    for x in ki:
+        aki.append(stepen(a, x, p))
+
+    print("a =", a, "aki =", aki)
+
+    if 1 not in aki:
+        print("\nПервообразный корень:", a)
+        break
+
+# Генерация нового первообразного корня
+t = 0
+
+while math.gcd(t, k) != 1:
+    t = random.randint(k // 2, k)
+
+g = stepen(a, t, p)
+
+print("\nt =", t)
+print("Новый первообразный корень:", g)
